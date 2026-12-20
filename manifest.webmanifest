@@ -1,7 +1,7 @@
 {
   "name": "红利低波 · 行情监测",
   "short_name": "红利低波监测",
-  "description": "南方红利低波 ETF 行情监测：实时价格、走势与价格提醒。",
+  "description": "南方红利低波 ETF 行情监测：实时价格、分时与日K走势、价格与日跌幅提醒。",
   "lang": "zh-CN",
   "dir": "ltr",
   "id": "./",

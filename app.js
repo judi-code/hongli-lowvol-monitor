@@ -14,6 +14,9 @@
     range: 'hlm.v1.chartRange',
   };
   const REFRESH_CHOICES = [5, 15, 30, 60];
+  const DEFAULT_DROP_ALERT_PCT = 1;
+  const MIN_DROP_ALERT_PCT = 0.1;
+  const MAX_DROP_ALERT_PCT = 20;
   const RANGE_CONFIG = {
     '1m': { label: '近1月', bars: 22 },
     '3m': { label: '近3月', bars: 66 },
@@ -150,6 +153,10 @@
     clearAlerts: document.getElementById('clearAlerts'),
     alertHint: document.getElementById('alertHint'),
     alertState: document.getElementById('alertState'),
+    dropAlert: document.getElementById('dropAlert'),
+    dropAlertEnabled: document.getElementById('dropAlertEnabled'),
+    dropAlertThreshold: document.getElementById('dropAlertThreshold'),
+    dropAlertStatus: document.getElementById('dropAlertStatus'),
     perfGrid: document.getElementById('perfGrid'),
     yearPosText: document.getElementById('yearPosText'),
     yearLow: document.getElementById('yearLow'),
@@ -523,6 +530,12 @@
     return Math.round(number * 1000) / 1000;
   }
 
+  function cleanDropThreshold(value) {
+    const number = typeof value === 'number' ? value : parseFloat(value);
+    if (!Number.isFinite(number) || number < MIN_DROP_ALERT_PCT || number > MAX_DROP_ALERT_PCT) return null;
+    return Math.round(number * 100) / 100;
+  }
+
   function getAlert(code) {
     let cfg = state.alerts[code];
     if (!cfg || typeof cfg !== 'object') cfg = {};
@@ -538,6 +551,12 @@
         cfg.triggeredPrice[side] = null;
       }
     }
+    // 日跌幅提醒为新增规则：旧版本本地配置没有这些字段时，默认开启 1% 并每天最多提醒一次。
+    if (typeof cfg.pctEnabled !== 'boolean') cfg.pctEnabled = true;
+    cfg.pctThreshold = cleanDropThreshold(cfg.pctThreshold) ?? DEFAULT_DROP_ALERT_PCT;
+    if (typeof cfg.pctTriggeredDate !== 'string') cfg.pctTriggeredDate = null;
+    if (typeof cfg.pctTriggeredAt !== 'string') cfg.pctTriggeredAt = null;
+    if (!isNum(cfg.pctTriggeredChangePct)) cfg.pctTriggeredChangePct = null;
     state.alerts[code] = cfg;
     return cfg;
   }
@@ -559,6 +578,8 @@
     const cfg = getAlert(state.code);
     dom.upperInput.value = cfg.upper == null ? '' : String(cfg.upper);
     dom.lowerInput.value = cfg.lower == null ? '' : String(cfg.lower);
+    dom.dropAlertEnabled.checked = cfg.pctEnabled;
+    dom.dropAlertThreshold.value = String(cfg.pctThreshold);
   }
 
   function shortTriggerTime(iso) {
@@ -576,6 +597,7 @@
     dom.alertState.hidden = !hasAlert;
     dom.upperInput.closest('.alert-row').classList.toggle('is-triggered', Boolean(cfg.triggered.upper));
     dom.lowerInput.closest('.alert-row').classList.toggle('is-triggered', Boolean(cfg.triggered.lower));
+    renderDropAlertState(cfg);
     if (!hasAlert) return;
 
     const head = document.createElement('div');
@@ -617,6 +639,22 @@
       }
       chip.append(left, status);
       dom.alertState.append(chip);
+    }
+  }
+
+  function renderDropAlertState(cfg = getAlert(state.code)) {
+    const quote = state.snapshot && state.snapshot.quote;
+    const triggeredToday = cfg.pctEnabled && Boolean(quote && quote.quoteDate && cfg.pctTriggeredDate === quote.quoteDate);
+    dom.dropAlertEnabled.checked = cfg.pctEnabled;
+    dom.dropAlert.classList.toggle('is-off', !cfg.pctEnabled);
+    dom.dropAlert.classList.toggle('is-triggered', triggeredToday);
+    if (!cfg.pctEnabled) {
+      dom.dropAlertStatus.textContent = '已关闭';
+    } else if (triggeredToday) {
+      const at = shortTriggerTime(cfg.pctTriggeredAt);
+      dom.dropAlertStatus.textContent = at ? `已提醒 ${at}` : '本日已提醒';
+    } else {
+      dom.dropAlertStatus.textContent = '监测中';
     }
   }
 
@@ -685,8 +723,36 @@
     if (hits.length) setAlertHint('当前价格仍在目标价之外，提醒已再次触发。', 'ok');
   }
 
+  function changeDropAlertEnabled() {
+    const cfg = getAlert(state.code);
+    cfg.pctEnabled = dom.dropAlertEnabled.checked;
+    persistAlerts();
+    renderDropAlertState(cfg);
+    if (cfg.pctEnabled) evaluateAlerts(state.snapshot && state.snapshot.quote);
+  }
+
+  function commitDropThreshold() {
+    const cfg = getAlert(state.code);
+    const next = cleanDropThreshold(dom.dropAlertThreshold.value);
+    if (next == null) {
+      dom.dropAlertThreshold.value = String(cfg.pctThreshold);
+      showToast('跌幅阈值无效', `请输入 ${MIN_DROP_ALERT_PCT}%～${MAX_DROP_ALERT_PCT}% 之间的数字，例如 1。`, 'info', 5000);
+      return;
+    }
+    dom.dropAlertThreshold.value = String(next);
+    if (next === cfg.pctThreshold) return;
+    cfg.pctThreshold = next;
+    cfg.pctTriggeredDate = null;
+    cfg.pctTriggeredAt = null;
+    cfg.pctTriggeredChangePct = null;
+    persistAlerts();
+    renderAlertState();
+    if (cfg.pctEnabled) evaluateAlerts(state.snapshot && state.snapshot.quote);
+  }
+
   function evaluateAlerts(q) {
     const hits = [];
+    let pctTriggered = false;
     if (!q || !isNum(q.price)) return hits;
     const cfg = getAlert(state.code);
     for (const side of ['upper', 'lower']) {
@@ -699,9 +765,20 @@
       cfg.triggeredPrice[side] = q.price;
       hits.push(side);
     }
-    if (hits.length) {
+    const dropThreshold = cfg.pctThreshold;
+    const tradeDate = q.quoteDate || shDateString();
+    if (cfg.pctEnabled && isNum(q.changePct)
+      && q.changePct <= -dropThreshold + 1e-9
+      && cfg.pctTriggeredDate !== tradeDate) {
+      cfg.pctTriggeredDate = tradeDate;
+      cfg.pctTriggeredAt = new Date().toISOString();
+      cfg.pctTriggeredChangePct = q.changePct;
+      pctTriggered = true;
+    }
+    if (hits.length || pctTriggered) {
       persistAlerts();
       renderAlertState();
+      if (pctTriggered) triggerDropAlert(q, dropThreshold);
       for (const side of hits) triggerAlert(side, q, cfg[side]);
     }
     return hits;
@@ -716,6 +793,16 @@
     playAlertSound();
     sendSystemNotification(title, body, side);
     document.title = `🔔 提醒已触发 · ${fmtPrice(q.price)} ${signedPct(q.changePct, 2)}`;
+  }
+
+  function triggerDropAlert(q, threshold) {
+    const fund = currentFund();
+    const title = `${fund.shortName}日跌幅达到 ${threshold}%`;
+    const body = `现价 ¥${fmtPrice(q.price)}（${signedPct(q.changePct, 2)}），已触发当日跌幅提醒；本交易日不会重复提醒。`;
+    showToast(title, body, 'down', 12000);
+    playAlertSound();
+    sendSystemNotification(title, body, 'drop');
+    document.title = `🔔 跌幅提醒 · ${fmtPrice(q.price)} ${signedPct(q.changePct, 2)}`;
   }
 
   function needsIOSInstallForNotify() {
@@ -781,7 +868,7 @@
       dom.notifyBtn.textContent = '系统通知已开启';
       dom.notifyBtn.classList.add('is-granted');
       dom.notifyBtn.disabled = true;
-      dom.notifyBtn.title = '价格触及提醒价时会发送系统通知';
+      dom.notifyBtn.title = '提醒条件触发时会发送系统通知';
     } else if (Notification.permission === 'denied') {
       dom.notifyBtn.textContent = '通知权限被拒绝';
       dom.notifyBtn.classList.add('is-denied');
@@ -803,7 +890,7 @@
       const permission = await Notification.requestPermission();
       renderNotifyButton();
       if (permission === 'granted') {
-        showToast('系统通知已开启', '价格触及提醒价时，即使窗口在后台也会发送系统通知。', 'info', 5000);
+        showToast('系统通知已开启', '提醒条件触发时，即使窗口在后台也会发送系统通知。', 'info', 5000);
       } else if (permission === 'denied') {
         showToast('未开启系统通知', '可以在浏览器地址栏的网站设置中重新允许通知；页面内提醒仍会生效。', 'info', 6500);
       }
@@ -1752,6 +1839,7 @@
         clearError();
         renderSnapshot(prevPrice);
         evaluateAlerts(snapshot.quote);
+        renderDropAlertState();
         updateDocumentTitle();
         updateMarketStatus();
         renderChart();
@@ -1888,6 +1976,14 @@
     dom.saveAlerts.addEventListener('click', saveAlertSettings);
     dom.clearAlerts.addEventListener('click', clearAlertSettings);
     dom.notifyBtn.addEventListener('click', requestNotify);
+    dom.dropAlertEnabled.addEventListener('change', changeDropAlertEnabled);
+    dom.dropAlertThreshold.addEventListener('change', commitDropThreshold);
+    dom.dropAlertThreshold.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        dom.dropAlertThreshold.blur();
+      }
+    });
     for (const input of [dom.upperInput, dom.lowerInput]) {
       input.addEventListener('input', () => {
         if (dom.alertHint.classList.contains('is-error')) setAlertHint('');

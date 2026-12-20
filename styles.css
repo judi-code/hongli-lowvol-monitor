@@ -1320,6 +1320,217 @@ h2 {
   font-weight: 650;
 }
 
+/* 日跌幅提醒 */
+
+.drop-alert {
+  margin-top: 12px;
+  padding: 12px 12px 11px;
+  background: linear-gradient(135deg, #eff8f3 0%, #edf6f1 100%);
+  border: 1px solid #d7ebe0;
+  border-radius: 14px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.drop-alert.is-triggered {
+  background: #e3f3ea;
+  border-color: #b6dcc9;
+}
+
+.drop-alert.is-off {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.drop-alert-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.drop-alert-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  color: #147a5b;
+  background: #d9eee3;
+  border-radius: 9px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.drop-alert-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.drop-alert.is-off .drop-alert-icon {
+  color: var(--muted);
+  background: #eae5d9;
+}
+
+.drop-alert-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.drop-alert-title {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.drop-alert-sub {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch-track {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 22px;
+  background: #c4d0ca;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 2px rgba(33, 60, 49, 0.12);
+  transition: background 0.18s ease;
+}
+
+.switch-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: #fffdf8;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(23, 52, 41, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--down);
+}
+
+.switch input:checked + .switch-track::after {
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.drop-alert-setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 9px;
+  color: var(--muted);
+  border-top: 1px dashed rgba(72, 112, 95, 0.18);
+  font-size: 11.5px;
+}
+
+.drop-alert-setting > label {
+  white-space: nowrap;
+}
+
+.drop-threshold-wrap {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 60px;
+  padding: 3px 7px 3px 4px;
+  background: #fffdf8;
+  border: 1px solid rgba(80, 92, 82, 0.14);
+  border-radius: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.drop-threshold-wrap:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(208, 162, 92, 0.14);
+}
+
+.drop-threshold-wrap input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: right;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.drop-threshold-wrap input::-webkit-outer-spin-button,
+.drop-threshold-wrap input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.drop-percent {
+  flex: none;
+  margin-left: 2px;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 11px;
+}
+
+.drop-alert-status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.drop-alert.is-triggered .drop-alert-status {
+  color: #13684f;
+}
+
+.drop-alert-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.drop-alert.is-off .drop-alert-note {
+  opacity: 0.82;
+}
+
 /* ------------------------------------------------------------------ */
 /* 侧栏：区间表现                                                      */
 /* ------------------------------------------------------------------ */

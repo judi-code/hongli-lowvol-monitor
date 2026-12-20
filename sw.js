@@ -3,7 +3,7 @@
  * 行情 API 与腾讯直连接口永不写入缓存，避免展示过时价格。
  */
 
-const SHELL_CACHE = 'hlm-shell-v1.0.0';
+const SHELL_CACHE = 'hlm-shell-v1.1.0';
 const SHELL_FILES = [
   './',
   './index.html',
