@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f35">
+  <meta name="description" content="南方红利低波 ETF 行情监测：实时价格、分时与日K走势、价格提醒。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="红利低波监测">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>红利低波 · 行情监测</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="presentation">
+            <rect width="48" height="48" rx="14" fill="#1b4a3c"/>
+            <path d="M8 31.5l8.5-7 6.5 3 8-10 9 3" fill="none" stroke="#f5e9cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="40" cy="20.5" r="2.8" fill="#e0ae63"/>
+            <path d="M8 37h32" fill="none" stroke="#f5e9cf" stroke-opacity=".25" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-kicker">DIVIDEND · LOW VOLATILITY</span>
+          <span class="brand-title">红利低波监测</span>
+        </div>
+      </div>
+
+      <nav class="fund-tabs" id="fundTabs" role="tablist" aria-label="选择监测基金"></nav>
+
+      <div class="topbar-actions">
+        <div class="status-pill" id="statusPill" data-tone="closed" title="交易状态按北京时间判断">
+          <span class="status-dot"></span>
+          <span id="marketStatus">—</span>
+        </div>
+        <span class="updated-at" id="updatedAt">等待刷新</span>
+        <button class="icon-btn install-entry" id="installBtn" type="button" title="安装到主屏幕" aria-label="安装到主屏幕" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v11m0 0 4.2-4.2M12 14 7.8 9.8M5 16.5v2A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="refreshBtn" type="button" title="立即刷新" aria-label="立即刷新">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8.1 8.1 0 0 0-15.6-2.8M4 4v4.5h4.5M4 13a8.1 8.1 0 0 0 15.6 2.8M20 20v-4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span class="error-icon" aria-hidden="true">!</span>
+      <span id="errorText"></span>
+      <button type="button" id="retryBtn" class="error-retry">重试</button>
+    </div>
+
+    <main>
+      <section class="quote-card trend-flat" id="quoteCard" aria-labelledby="fundName">
+        <div class="quote-glow" aria-hidden="true"></div>
+        <div class="quote-head">
+          <div class="fund-ident">
+            <div class="ident-line">
+              <span class="exchange-badge" id="fundBadge">上交所 · ETF</span>
+              <span class="ident-code" id="fundCode">515450</span>
+              <span class="ident-sep">·</span>
+              <span id="fundStyle">大盘 · 红利低波</span>
+            </div>
+            <h1 id="fundName">南方标普红利低波50ETF</h1>
+            <p id="fundDesc">正在载入基金资料…</p>
+          </div>
+          <div class="quote-time">
+            <span class="quote-time-label">行情时间</span>
+            <span id="quoteTime">—</span>
+          </div>
+        </div>
+
+        <div class="quote-body">
+          <div class="price-block">
+            <div class="price-row">
+              <span class="currency">¥</span><span class="last-price" id="lastPrice">—</span>
+            </div>
+            <div class="change-pill" id="changePill">
+              <svg class="change-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="changeValue">—</span>
+              <span class="change-divider" aria-hidden="true"></span>
+              <span id="changePct">—</span>
+            </div>
+            <p class="price-note" id="priceNote">正在获取最新行情…</p>
+          </div>
+
+          <div class="quote-stats" id="statGrid" aria-label="盘口摘要"></div>
+        </div>
+
+        <div class="day-range">
+          <div class="range-labels">
+            <span class="range-end"><span>日内最低</span><b id="dayLow">—</b></span>
+            <span class="range-center">今日价格区间</span>
+            <span class="range-end"><span>日内最高</span><b id="dayHigh">—</b></span>
+          </div>
+          <div class="range-track-wrap">
+            <div class="range-track">
+              <div class="range-fill" id="rangeFill"></div>
+              <div class="range-dot" id="rangeDot"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="dashboard-grid">
+        <section class="card chart-card" aria-labelledby="chartTitle">
+          <header class="card-head">
+            <div>
+              <p class="eyebrow">PRICE ACTION</p>
+              <h2 id="chartTitle">行情走势</h2>
+            </div>
+            <div class="chart-tabs" role="tablist" aria-label="走势图类型">
+              <button type="button" class="chart-tab is-active" id="tabIntraday" data-mode="intraday" role="tab" aria-selected="true">分时</button>
+              <button type="button" class="chart-tab" id="tabDaily" data-mode="daily" role="tab" aria-selected="false">日K</button>
+            </div>
+          </header>
+
+          <div class="chart-toolbar">
+            <div class="chart-legend" id="chartLegend" aria-hidden="true"></div>
+            <div class="range-switch" id="rangeSwitch" role="group" aria-label="日K时间范围" hidden>
+              <button type="button" data-range="1m">近1月</button>
+              <button type="button" data-range="3m">近3月</button>
+              <button type="button" data-range="6m">近6月</button>
+              <button type="button" data-range="1y">近1年</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="chartCanvas" role="img" aria-label="基金行情走势图">您的浏览器不支持 Canvas。</canvas>
+            <div class="chart-state" id="chartState">正在载入走势…</div>
+            <div class="chart-tooltip" id="chartTooltip" hidden></div>
+          </div>
+
+          <footer class="chart-foot">
+            <span class="chart-caption" id="chartCaption">分时走势 · 数据来自东方财富公开行情</span>
+            <label class="refresh-control">
+              <span>自动刷新</span>
+              <select id="refreshSelect" aria-label="自动刷新频率"></select>
+            </label>
+          </footer>
+        </section>
+
+        <aside class="side-stack">
+          <section class="card alert-card" aria-labelledby="alertTitle">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">PRICE ALERT</p>
+                <h2 id="alertTitle">价格提醒</h2>
+              </div>
+              <button type="button" class="soft-btn" id="notifyBtn">开启系统通知</button>
+            </header>
+            <p class="panel-desc">设置目标价，价格触及后会在页面内提醒；保持窗口打开，系统通知也能提醒你。</p>
+
+            <div class="alert-form">
+              <label class="alert-row alert-up" for="upperInput">
+                <span class="alert-label">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>涨到</span>
+                </span>
+                <span class="input-wrap">
+                  <span class="currency-s">¥</span>
+                  <input id="upperInput" type="number" step="0.001" min="0.001" inputmode="decimal" placeholder="目标价" autocomplete="off" aria-label="涨到提醒价">
+                </span>
+              </label>
+
+              <label class="alert-row alert-down" for="lowerInput">
+                <span class="alert-label">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>跌到</span>
+                </span>
+                <span class="input-wrap">
+                  <span class="currency-s">¥</span>
+                  <input id="lowerInput" type="number" step="0.001" min="0.001" inputmode="decimal" placeholder="目标价" autocomplete="off" aria-label="跌到提醒价">
+                </span>
+              </label>
+
+              <div class="alert-actions">
+                <button type="button" class="primary-btn" id="saveAlerts">保存提醒</button>
+                <button type="button" class="ghost-btn" id="clearAlerts">清除</button>
+              </div>
+              <p class="alert-hint" id="alertHint" role="status"></p>
+            </div>
+
+            <div class="alert-state" id="alertState" hidden></div>
+          </section>
+
+          <section class="card perf-card" aria-labelledby="perfTitle">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">RANGE REVIEW</p>
+                <h2 id="perfTitle">区间表现</h2>
+              </div>
+              <span class="perf-note">前复权收盘价</span>
+            </header>
+            <div class="perf-grid" id="perfGrid"></div>
+            <div class="year-range">
+              <div class="year-range-head">
+                <span>近一年区间</span>
+                <span id="yearPosText">—</span>
+              </div>
+              <div class="year-track" aria-hidden="true">
+                <div class="year-fill"></div>
+                <div class="year-dot" id="yearDot"></div>
+              </div>
+              <div class="year-range-labels">
+                <span>最低 <b id="yearLow">—</b></span>
+                <span>最高 <b id="yearHigh">—</b></span>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="legal">
+        数据来源：公开行情接口（东方财富、腾讯），行情可能延迟。红涨绿跌。本工具仅用于个人行情监测，不构成任何投资建议。
+      </footer>
+    </main>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+  </div>
+  <div class="install-modal" id="installModal" hidden>
+    <div class="install-sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle" aria-describedby="installBody">
+      <button class="install-close" id="installClose" type="button" aria-label="关闭安装提示">×</button>
+      <p class="eyebrow">HOME SCREEN APP</p>
+      <h2 id="installTitle">安装到主屏幕</h2>
+      <div class="install-body" id="installBody"></div>
+    </div>
+  </div>
+  <noscript>
+    <div class="noscript">需要启用 JavaScript 才能显示行情，请在浏览器设置中允许后刷新页面。</div>
+  </noscript>
+  <script src="./client-data.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./pwa.js" defer></script>
+</body>
+</html>
